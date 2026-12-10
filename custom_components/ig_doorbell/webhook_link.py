@@ -100,6 +100,11 @@ class Attempt:
     detail: str = ""
 
 
+def _now() -> float:
+    """Monotonic seconds. A function of its own so tests can drive the grace period."""
+    return time.monotonic()
+
+
 def issue_id(device_id: str) -> str:
     return f"webhook_link_{device_id}"
 
@@ -295,7 +300,7 @@ class WebhookLink:
     # -- bookkeeping ------------------------------------------------------------------------------
 
     def _record(self, attempt: Attempt) -> None:
-        now = time.monotonic()
+        now = _now()
         if attempt.outcome == OK:
             if self.failures:
                 _LOGGER.warning(

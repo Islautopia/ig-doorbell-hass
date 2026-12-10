@@ -37,6 +37,9 @@ real cameras, no personal Home Assistant details. The doorbell's interface is de
   or without any change - so `tools/mutants.py` (which wants the whole suite green) aborts there.
 
 Landmines already paid for:
+- **The webhook is never configured "once"** (ER19, 2026-12): `webhook_link.py` retries until the
+  doorbell confirms, re-checks the stored URL and shows failures. Read its docstring first. Live
+  state of the repo: `HANDOFF.md`.
 - **Never serve the card benches with a hand-started `python -m http.server`.** Old servers from
   earlier sessions were still serving the card's former repository on the same ports and paths;
   a bench pointed at one measures the old card and says ALL OK. `run_all.js` serves this repo

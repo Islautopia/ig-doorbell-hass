@@ -6,6 +6,32 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.8.1] — 2026-12-10
+
+Critical fix: a doorbell could be left not knowing where to send its rings and door orders after
+Home Assistant started with the network down (lived on a real installation, December 2026).
+
+### Fixed
+
+- **The webhook is retried until the doorbell confirms it.** Before, a Home Assistant without a
+  usable LAN address of its own at startup (network down, no DHCP lease yet) gave up after one log
+  line, and a failed retry depended on a single poll listener staying armed. Now every successful
+  poll retries while unconfirmed, plus a backoff timer of its own (30 s up to 10 min). Failed
+  attempts are logged at the first failure and then at most every 30 minutes.
+- An address of a container bridge is never handed to the doorbell, also when it comes from Home
+  Assistant's own fallback URL.
+
+### Added
+
+- **The URL stored on the doorbell is checked** every ~10 minutes and when the doorbell answers
+  again after an outage, and rewritten if it is missing or points at a dead address of this Home
+  Assistant. A URL of another Home Assistant is reported, never overwritten.
+- **Door-open link with Home Assistant** (diagnostic sensor, translated): OK / Connecting / Failed.
+- **Repair issue** after 5 minutes of failure (or at once for a guest pairing, or when another Home
+  Assistant holds the doorbell). Both clear themselves when the link works again.
+
+---
+
 ## [1.8.0] — 2026-11-14
 
 Catches the integration up with doorbell firmware 1.2.0 (multi-region cloud, boot watchdog, video
