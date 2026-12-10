@@ -51,7 +51,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 
-from . import api, net, turn_cloud, webhook
+from . import api, net, turn_cloud, webhook, webhook_link
 from .const import (
     CONF_CREDENTIAL,
     CONF_DEVICE_ID,
@@ -225,8 +225,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(_watch_doorbell(hass, entry, coordinator))
 
     _adopt_door_entity(hass, entry, coordinator)
-    if not await _async_configure_doorbell(hass, entry, coordinator, first_time=True):
-        _schedule_retry(hass, entry, coordinator)
+    # ⚠️ The webhook is configured, confirmed and re-checked by webhook_link.py, NEVER by a one-shot
+    # call here. Until 1.8.1 this line was "configure once, and if that fails retry once on the next
+    # poll" - and on ER19 (December 2026) a Home Assistant that started with the network down never
+    # told the doorbell where to write again: no rings, no door from the apps, every entity looking
+    # healthy. The whole story, and the rules that answer it, are at the top of webhook_link.py.
+    link = webhook_link.WebhookLink(
+        hass, entry, coordinator,
+        configure=lambda: _async_configure_doorbell(hass, entry, coordinator),
+        expected_url=lambda: _expected_webhook_url(hass, entry, coordinator.device_id),
+    )
+    hass.data[DOMAIN][entry.entry_id]["webhook_link"] = link
+    await link.async_push()
+    entry.async_on_unload(link.async_start())
     _watch_entities(hass, entry, coordinator)
     _watch_name(hass, entry, coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -335,30 +346,38 @@ async def _lan_address(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
     return address
 
 
+async def _expected_webhook_url(
+    hass: HomeAssistant, entry: ConfigEntry, device_id: str
+) -> str | None:
+    """The webhook URL this Home Assistant gives the doorbell now, or None if it has no LAN address."""
+    base = await _local_base(hass, entry.data.get(CONF_HOST_HINT) or entry.options.get(CONF_HOST_HINT))
+    if base is None:
+        return None
+    return f"{base.rstrip('/')}/api/webhook/{webhook.webhook_id_for(device_id)}"
+
+
 async def _async_configure_doorbell(
     hass: HomeAssistant,
     entry: ConfigEntry,
     coordinator: DoorbellCoordinator,
-    *,
-    first_time: bool = False,
-) -> bool:
+) -> webhook_link.Attempt:
     """Tells the doorbell where to send its notices and which entities it may act on (§4).
 
-    The address given to it has to be reachable **without DNS**. See `_local_base`, which is
-    where that problem lives and why `get_url()` alone is not enough to solve it.
+    ONE attempt; retrying, logging the failures and making them visible is webhook_link.py's job.
+    The address given to the doorbell has to be reachable **without DNS**. See `_local_base`, which
+    is where that problem lives and why `get_url()` alone is not enough to solve it.
     """
-    base = await _local_base(hass, entry.data.get(CONF_HOST_HINT) or entry.options.get(CONF_HOST_HINT))
-    if base is None:
-        _LOGGER.error(
-            "Home Assistant does not know its own address on the local network, so it cannot "
-            "tell the doorbell where to write. Set it in Settings > System > Network > "
-            "\"Home Assistant address\" and reload this integration."
+    webhook_url = await _expected_webhook_url(hass, entry, coordinator.device_id)
+    if webhook_url is None:
+        # ⚠️ RETRIED, not "done" (1.8.1). Until then this returned "configured" with no retry, on
+        # the theory that only a person setting the address could fix it. On ER19 it was the
+        # network being down when Home Assistant started - which fixes itself - and the doorbell
+        # was never told where to write. See webhook_link.py, rule 1.
+        return webhook_link.Attempt(
+            webhook_link.RETRY, webhook_link.REASON_NO_ADDRESS,
+            "Home Assistant does not know its own address on the local network yet (network down, "
+            "or not set in Settings > System > Network > \"Home Assistant address\")",
         )
-        # No retry is scheduled: this is not fixed by the doorbell answering, it is fixed when
-        # someone configures that address - and that already reloads the integration.
-        return True
-
-    webhook_url = f"{base.rstrip('/')}/api/webhook/{webhook.webhook_id_for(coordinator.device_id)}"
     entities = _valid_entities(entry.options.get(CONF_ENTITIES) or [], coordinator.device_id)
     # `domain` travels even though the doorbell could derive it from the id: it checks it against
     # the id, so a mismatch is visible instead of silently picking one (contract 4).
@@ -376,34 +395,25 @@ async def _async_configure_doorbell(
             entities=entity_list,
         )
     except api.NotAllowedError:
-        # Stated and NOT retried: re-pairing from an administrator session is the only thing that
-        # fixes it, and a retry loop would only fill the log with something that will not change
-        # on its own.
-        _LOGGER.error(
-            "This pairing is not an administrator of %s, so it cannot configure the webhook. "
-            "Re-pair it from an administrator session.",
-            coordinator.device_id,
+        # NOT retried: re-pairing from an administrator session is the only thing that fixes it,
+        # and a retry loop would only fill the log with something that will not change on its own.
+        # Still visible (entity + repair issue, webhook_link.py).
+        return webhook_link.Attempt(
+            webhook_link.BLOCKED, webhook_link.REASON_NOT_ADMIN,
+            "this pairing is not an administrator of the doorbell, so it cannot configure the "
+            "webhook. Re-pair it from an administrator session.",
         )
-        return True
     except api.DoorbellApiError as err:
         # Not fatal: the entities keep working by polling. What is lost is what arrives PUSHED -
-        # the ring, the package - so it is stated clearly instead of leaving the user wondering
-        # why nothing fires, and it is retried as soon as the doorbell comes back.
-        if first_time:
-            _LOGGER.warning(
-                "Could not configure the webhook on %s (%s). It will be retried as soon as the "
-                "doorbell answers again; until then the entities work by polling but live "
-                "notices will not arrive.",
-                coordinator.device_id, err,
-            )
-        return False
+        # the ring, the package, the door orders - so webhook_link.py retries it and says so.
+        return webhook_link.Attempt(webhook_link.RETRY, webhook_link.REASON_UNREACHABLE, str(err))
 
     _PUSHED_NAMES[entry.entry_id] = {e["id"]: e["name"] for e in entity_list}
     _LOGGER.info(
         "Webhook configured on %s: %s (%d actionable entity/entities)",
         coordinator.device_id, webhook_url, len(entity_list),
     )
-    return True
+    return webhook_link.Attempt(webhook_link.OK)
 
 
 # The last thing said to each doorbell about each entity: its friendly name. Used to avoid
@@ -568,8 +578,7 @@ def _watch_entities(
 
         async def _now(_when) -> None:
             pending.clear()
-            if not await _async_configure_doorbell(hass, entry, coordinator):
-                _schedule_retry(hass, entry, coordinator)
+            await hass.data[DOMAIN][entry.entry_id]["webhook_link"].async_push()
 
         pending.append(async_call_later(hass, 2, _now))
 
@@ -670,6 +679,13 @@ async def _local_base(hass: HomeAssistant, target_host: str | None = None) -> st
         return None
 
     host = urlparse(base).hostname or ""
+    if _is_container_network(host):
+        # Same trap as above, through the back door: `get_url` falls back to the address the http
+        # component found AT STARTUP, which with the network down is a container bridge. Giving it
+        # to the doorbell would be "configured" with an address it can never reach (1.8.1). None
+        # makes webhook_link.py retry until the real address exists.
+        _LOGGER.debug("get_url gave a container-network address (%s): not usable", host)
+        return None
     try:
         ip_address(host)
     except ValueError:
@@ -686,40 +702,6 @@ async def _local_base(hass: HomeAssistant, target_host: str | None = None) -> st
             host,
         )
     return base
-
-
-def _schedule_retry(
-    hass: HomeAssistant, entry: ConfigEntry, coordinator: DoorbellCoordinator
-) -> None:
-    """Tries the configuration again as soon as the doorbell answers.
-
-    Needed because the normal failure case is **the doorbell being off when Home Assistant
-    starts up**, and there is nothing there to trigger a second attempt: polling recovers on its
-    own, but configuring the webhook is a one-shot write. Without this, an overnight power cut
-    leaves the doorbell not knowing where to write until someone reloads the integration by hand -
-    and the symptom would be "notices stopped arriving", which nobody connects to a power cut.
-    """
-    cancel_listeners: list = []
-
-    @callback
-    def _when_answered() -> None:
-        if not coordinator.last_update_success:
-            return
-        # The hook is released BEFORE retrying: otherwise a failed retry would come back in here
-        # on the next poll and overlapping attempts would pile up.
-        if cancel_listeners:
-            cancel_listeners.pop()()
-        hass.async_create_task(_retry(hass, entry, coordinator))
-
-    cancel_listeners.append(coordinator.async_add_listener(_when_answered))
-    entry.async_on_unload(lambda: cancel_listeners and cancel_listeners.pop()())
-
-
-async def _retry(
-    hass: HomeAssistant, entry: ConfigEntry, coordinator: DoorbellCoordinator
-) -> None:
-    if not await _async_configure_doorbell(hass, entry, coordinator):
-        _schedule_retry(hass, entry, coordinator)
 
 
 def _friendly_name(hass: HomeAssistant, entity_id: str) -> str:

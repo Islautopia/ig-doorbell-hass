@@ -410,6 +410,14 @@
       },
       "region_list": {
         "name": "Lista de regiones"
+      },
+      "webhook_link": {
+        "name": "Enlace de apertura con Home Assistant",
+        "state": {
+          "ok": "Correcto",
+          "pending": "Conectando",
+          "failed": "Fallido"
+        }
       }
     },
     "switch": {
@@ -537,6 +545,18 @@
     "https_public_name_failed": {
       "title": "Nombre público no disponible",
       "description": "No se ha podido obtener el nombre público para Home Assistant ({code}). La dirección local segura no se ve afectada. La documentación de la integración explica cada código."
+    },
+    "webhook_link_failed": {
+      "title": "{name}: el videoportero no puede llegar a Home Assistant",
+      "description": "Home Assistant no ha podido decirle al videoportero {name} adónde enviar sus timbrazos, eventos y peticiones de apertura. Mientras no se arregle, los timbrazos no llegan y la puerta no se puede abrir desde las apps del videoportero a través de Home Assistant. Lo sigue intentando solo y este aviso desaparece cuando funcione. Comprueba que el videoportero tiene corriente y está en la misma red, y que Home Assistant tiene una dirección local (Ajustes › Sistema › Red). Detalle: {detail}"
+    },
+    "webhook_link_not_admin": {
+      "title": "{name}: este emparejamiento no es de administrador",
+      "description": "Home Assistant está emparejado con el videoportero {name} como invitado (usuario), así que no puede decirle adónde enviar sus timbrazos, eventos y peticiones de apertura. Vuelve a emparejarlo con una cuenta de administrador (Configurar › Volver a emparejar)."
+    },
+    "webhook_link_elsewhere": {
+      "title": "{name}: el videoportero envía sus avisos a otro Home Assistant",
+      "description": "El videoportero {name} envía ahora sus timbrazos, eventos y peticiones de apertura a otra dirección ({detail}), no a este Home Assistant. Si otro Home Assistant se ha quedado con este videoportero, es lo esperado. Si no, recarga esta integración para recuperarlo; este aviso desaparece cuando funcione."
     }
   }
 }

@@ -515,6 +515,15 @@ async def async_set_hass_config(
         raise DoorbellApiError(f"Could not reach the doorbell to configure it: {err}") from err
 
 
+async def async_get_hass_config(
+    session: aiohttp.ClientSession, device_id: str, credential: str
+) -> dict:
+    """GET /api/hass?token= (contract §4, admin, HTTPS 8443): what the doorbell has stored - above
+    all `url`, the webhook it writes to. Used by webhook_link.py to CHECK that it is still ours
+    instead of assuming it (1.8.1)."""
+    return await async_get_json(session, device_id, credential, "/api/hass")
+
+
 class NoLockConfiguredError(DoorbellApiError):
     """`door_m=2`: that doorbell has no lock. NOT a failure of the request.
 

@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.const import EntityCategory, UnitOfInformation
 from homeassistant.util import dt as dt_util
 
+from . import webhook_link
 from .const import DOMAIN
 from .coordinator import DoorbellCoordinator
 from .entity import AddEntities, DoorbellEntity, SourceEntity
@@ -23,6 +24,8 @@ async def async_setup_entry(
 ) -> None:
     c: DoorbellCoordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
     async_add_entities([
+        # 1.8.1: is the doorbell's webhook to this Home Assistant really configured (webhook_link.py)
+        WebhookLinkSensor(c, hass.data[DOMAIN][entry.entry_id]["webhook_link"]),
         ViewersSensor(c),
         TextSensor(c, "fw_version", "firmware_version", "mdi:chip"),
         TextSensor(c, "panel_fw", "panel_firmware", "mdi:tablet"),
@@ -51,6 +54,48 @@ async def async_setup_entry(
         *([PartStateSensor(c, "keypad")] if "keypad" in c.features else []),
         *([PartStateSensor(c, "fingerprint")] if "fingerprint" in c.features else []),
     ])
+
+
+class WebhookLinkSensor(DoorbellEntity, SensorEntity):
+    """Door-open link with Home Assistant: ok / pending / failed (1.8.1, webhook_link.py).
+
+    The one entity that is NOT about the doorbell's state but about whether the doorbell can reach
+    US - rings, events and door orders all travel that webhook. Until 1.8.1 nothing showed it, and
+    on ER19 every entity looked healthy while the door did not open from the apps.
+
+    ⚠️ Always available, unlike its siblings: "the doorbell does not answer polls" is exactly when
+    this state matters most, and it is Home Assistant's own knowledge, not something read from the
+    doorbell.
+    """
+
+    _attr_translation_key = "webhook_link"
+    _attr_icon = "mdi:transit-connection-variant"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = list(webhook_link.STATES)
+
+    def __init__(self, coordinator: DoorbellCoordinator, link: webhook_link.WebhookLink) -> None:
+        super().__init__(coordinator, "webhook_link")
+        self._link = link
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(self._link.async_add_listener(self.async_write_ha_state))
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> str:
+        return self._link.state
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        # Technical, so English whatever the UI language (project rule): it is what gets pasted
+        # into a support request.
+        return {"reason": self._link.reason or None, "detail": self._link.detail or None,
+                "failed_attempts": self._link.failures}
 
 
 class ViewersSensor(DoorbellEntity, SensorEntity):

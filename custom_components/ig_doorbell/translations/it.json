@@ -410,6 +410,14 @@
       },
       "region_list": {
         "name": "Elenco delle regioni"
+      },
+      "webhook_link": {
+        "name": "Collegamento di apertura con Home Assistant",
+        "state": {
+          "ok": "OK",
+          "pending": "In connessione",
+          "failed": "Non riuscito"
+        }
       }
     },
     "switch": {
@@ -537,6 +545,18 @@
     "https_public_name_failed": {
       "title": "Nome pubblico non disponibile",
       "description": "Non è stato possibile ottenere il nome pubblico per Home Assistant ({code}). L'indirizzo locale sicuro non è interessato. La documentazione dell'integrazione spiega ogni codice."
+    },
+    "webhook_link_failed": {
+      "title": "{name}: il videocitofono non riesce a raggiungere Home Assistant",
+      "description": "Home Assistant non è riuscito a dire al videocitofono {name} dove inviare squilli, eventi e richieste di apertura. Finché non si risolve, gli squilli non arrivano e la porta non si può aprire dalle app del videocitofono tramite Home Assistant. Continua a riprovare da solo e questo avviso scompare quando funziona. Verifica che il videocitofono sia alimentato e sulla stessa rete, e che Home Assistant abbia un indirizzo locale (Impostazioni › Sistema › Rete). Dettaglio: {detail}"
+    },
+    "webhook_link_not_admin": {
+      "title": "{name}: questo abbinamento non è da amministratore",
+      "description": "Home Assistant è abbinato al videocitofono {name} come ospite (utente), quindi non può dirgli dove inviare squilli, eventi e richieste di apertura. Abbinalo di nuovo con un account amministratore (Configura › Riabbina)."
+    },
+    "webhook_link_elsewhere": {
+      "title": "{name}: il videocitofono invia i suoi avvisi a un altro Home Assistant",
+      "description": "Il videocitofono {name} ora invia squilli, eventi e richieste di apertura a un altro indirizzo ({detail}), non a questo Home Assistant. Se un altro Home Assistant ha preso questo videocitofono, è normale. Altrimenti ricarica questa integrazione per riprenderlo; questo avviso scompare quando funziona."
     }
   }
 }

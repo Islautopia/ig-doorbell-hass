@@ -410,6 +410,14 @@
       },
       "region_list": {
         "name": "Region list"
+      },
+      "webhook_link": {
+        "name": "Door-open link with Home Assistant",
+        "state": {
+          "ok": "OK",
+          "pending": "Connecting",
+          "failed": "Failed"
+        }
       }
     },
     "switch": {
@@ -537,6 +545,18 @@
     "https_public_name_failed": {
       "title": "Public name unavailable",
       "description": "The public name for Home Assistant could not be obtained ({code}). The secure local address is not affected. The integration's documentation explains each code."
+    },
+    "webhook_link_failed": {
+      "title": "{name}: the doorbell cannot reach Home Assistant",
+      "description": "Home Assistant could not tell the doorbell {name} where to send its rings, events and door-open requests. Until this is fixed, rings do not arrive and the door cannot be opened from the doorbell's apps through Home Assistant. It keeps retrying on its own and this message disappears when it works. Check that the doorbell is powered and on the same network, and that Home Assistant has a local address (Settings › System › Network). Detail: {detail}"
+    },
+    "webhook_link_not_admin": {
+      "title": "{name}: this pairing is not an administrator",
+      "description": "Home Assistant is paired with the doorbell {name} as a guest (user), so it cannot tell the doorbell where to send its rings, events and door-open requests. Re-pair it with an administrator account (Configure › Re-pair)."
+    },
+    "webhook_link_elsewhere": {
+      "title": "{name}: the doorbell sends its notices to another Home Assistant",
+      "description": "The doorbell {name} now sends its rings, events and door-open requests to another address ({detail}), not to this Home Assistant. If another Home Assistant took this doorbell over, that is expected. Otherwise, reload this integration to take it back; this message disappears when it works."
     }
   }
 }

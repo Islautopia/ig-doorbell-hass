@@ -341,6 +341,14 @@
       },
       "region_list": {
         "name": "Liste des régions"
+      },
+      "webhook_link": {
+        "name": "Liaison d'ouverture avec Home Assistant",
+        "state": {
+          "ok": "OK",
+          "pending": "Connexion",
+          "failed": "Échec"
+        }
       }
     },
     "switch": {
@@ -434,6 +442,18 @@
     "https_public_name_failed": {
       "title": "Nom public indisponible",
       "description": "Le nom public pour Home Assistant n’a pas pu être obtenu ({code}). L’adresse locale sécurisée n’est pas affectée. La documentation de l’intégration explique chaque code."
+    },
+    "webhook_link_failed": {
+      "title": "{name} : le portier ne peut pas joindre Home Assistant",
+      "description": "Home Assistant n'a pas pu indiquer au portier {name} où envoyer ses sonneries, événements et demandes d'ouverture. Tant que ce n'est pas réglé, les sonneries n'arrivent pas et la porte ne peut pas être ouverte depuis les applications du portier via Home Assistant. Il réessaie tout seul et ce message disparaît dès que cela fonctionne. Vérifiez que le portier est alimenté et sur le même réseau, et que Home Assistant a une adresse locale (Paramètres › Système › Réseau). Détail : {detail}"
+    },
+    "webhook_link_not_admin": {
+      "title": "{name} : cet appairage n'est pas administrateur",
+      "description": "Home Assistant est appairé au portier {name} en tant qu'invité (utilisateur) ; il ne peut donc pas lui indiquer où envoyer ses sonneries, événements et demandes d'ouverture. Appairez-le à nouveau avec un compte administrateur (Configurer › Ré-appairer)."
+    },
+    "webhook_link_elsewhere": {
+      "title": "{name} : le portier envoie ses notifications à un autre Home Assistant",
+      "description": "Le portier {name} envoie désormais ses sonneries, événements et demandes d'ouverture à une autre adresse ({detail}), et non à ce Home Assistant. Si un autre Home Assistant a repris ce portier, c'est normal. Sinon, rechargez cette intégration pour le récupérer ; ce message disparaît dès que cela fonctionne."
     }
   },
   "config": {

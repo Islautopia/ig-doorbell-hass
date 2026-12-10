@@ -341,6 +341,14 @@
       },
       "region_list": {
         "name": "Lista de regiões"
+      },
+      "webhook_link": {
+        "name": "Ligação de abertura com o Home Assistant",
+        "state": {
+          "ok": "OK",
+          "pending": "A ligar",
+          "failed": "Falhou"
+        }
       }
     },
     "switch": {
@@ -434,6 +442,18 @@
     "https_public_name_failed": {
       "title": "Nome público indisponível",
       "description": "Não foi possível obter o nome público para o Home Assistant ({code}). O endereço local seguro não é afetado. A documentação da integração explica cada código."
+    },
+    "webhook_link_failed": {
+      "title": "{name}: a campainha não consegue chegar ao Home Assistant",
+      "description": "O Home Assistant não conseguiu dizer à campainha {name} para onde enviar toques, eventos e pedidos de abertura. Enquanto não for resolvido, os toques não chegam e a porta não pode ser aberta a partir das apps da campainha através do Home Assistant. Continua a tentar sozinho e este aviso desaparece quando funcionar. Verifique se a campainha tem energia e está na mesma rede, e se o Home Assistant tem um endereço local (Definições › Sistema › Rede). Detalhe: {detail}"
+    },
+    "webhook_link_not_admin": {
+      "title": "{name}: este emparelhamento não é de administrador",
+      "description": "O Home Assistant está emparelhado com a campainha {name} como convidado (utilizador), por isso não lhe pode dizer para onde enviar toques, eventos e pedidos de abertura. Volte a emparelhá-la com uma conta de administrador (Configurar › Voltar a emparelhar)."
+    },
+    "webhook_link_elsewhere": {
+      "title": "{name}: a campainha envia os avisos para outro Home Assistant",
+      "description": "A campainha {name} envia agora toques, eventos e pedidos de abertura para outro endereço ({detail}), e não para este Home Assistant. Se outro Home Assistant ficou com esta campainha, é o esperado. Caso contrário, recarregue esta integração para a recuperar; este aviso desaparece quando funcionar."
     }
   },
   "config": {

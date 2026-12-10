@@ -341,6 +341,14 @@
       },
       "region_list": {
         "name": "Regionsliste"
+      },
+      "webhook_link": {
+        "name": "Türöffnungsverbindung mit Home Assistant",
+        "state": {
+          "ok": "OK",
+          "pending": "Verbinde",
+          "failed": "Fehlgeschlagen"
+        }
       }
     },
     "switch": {
@@ -434,6 +442,18 @@
     "https_public_name_failed": {
       "title": "Öffentlicher Name nicht verfügbar",
       "description": "Der öffentliche Name für Home Assistant konnte nicht bezogen werden ({code}). Die sichere lokale Adresse ist nicht betroffen. Die Dokumentation der Integration erklärt jeden Code."
+    },
+    "webhook_link_failed": {
+      "title": "{name}: Die Türklingel erreicht Home Assistant nicht",
+      "description": "Home Assistant konnte der Türklingel {name} nicht mitteilen, wohin sie Klingeln, Ereignisse und Türöffnungsanfragen senden soll. Solange das nicht behoben ist, kommen keine Klingeln an und die Tür lässt sich über Home Assistant nicht aus den Apps der Türklingel öffnen. Es wird automatisch weiter versucht, und diese Meldung verschwindet, sobald es funktioniert. Prüfe, ob die Türklingel Strom hat und im selben Netzwerk ist und ob Home Assistant eine lokale Adresse hat (Einstellungen › System › Netzwerk). Detail: {detail}"
+    },
+    "webhook_link_not_admin": {
+      "title": "{name}: Diese Kopplung ist kein Administrator",
+      "description": "Home Assistant ist mit der Türklingel {name} als Gast (Benutzer) gekoppelt und kann ihr daher nicht mitteilen, wohin sie Klingeln, Ereignisse und Türöffnungsanfragen senden soll. Kopple sie erneut mit einem Administratorkonto (Konfigurieren › Neu koppeln)."
+    },
+    "webhook_link_elsewhere": {
+      "title": "{name}: Die Türklingel sendet an ein anderes Home Assistant",
+      "description": "Die Türklingel {name} sendet Klingeln, Ereignisse und Türöffnungsanfragen jetzt an eine andere Adresse ({detail}), nicht an dieses Home Assistant. Wenn ein anderes Home Assistant diese Türklingel übernommen hat, ist das zu erwarten. Andernfalls lade diese Integration neu, um sie zurückzuholen; diese Meldung verschwindet, sobald es funktioniert."
     }
   },
   "config": {
