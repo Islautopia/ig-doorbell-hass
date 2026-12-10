@@ -25,5 +25,7 @@ backoff until confirmed), 2 periodic verification of the webhook URL configured 
 - Next step: reproduce with a test (network down at setup, then up) before fixing.
 
 ## Test environment
-- Docker Desktop is not running (igd-test image unavailable); no host venv with
-  pytest-homeassistant-custom-component exists. CLAUDE.md describes how to build one.
+- UPDATE 2026-12-10 (second agent): Docker Desktop IS running and the `igd-test` image exists;
+  use it as CLAUDE.md describes. The second agent stopped immediately at the 97 % usage guard,
+  before any code change. Next agent: start at "reproduce with a test" above (scope unchanged:
+  points 1, 2, 3, 5; firmware/app point 4 dropped; bump to 1.8.1; no merge/tag/release/deploy).
