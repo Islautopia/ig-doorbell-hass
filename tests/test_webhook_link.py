@@ -175,6 +175,9 @@ async def test_er19_ha_without_an_address_at_setup_is_retried_too(hass, house, f
     with patch.object(integration, "get_url", _get_url):
         entry = await _setup(hass)
         assert house.stored_url == ""
+        # Never "ok" while nothing was configured (the periodic read-back would only repair it
+        # ten minutes later; this is the path itself).
+        assert hass.data[DOMAIN][entry.entry_id]["webhook_link"].state == "pending"
         house.network_up = True
         house.post_failures_left = 1
         await _advance(hass, freezer, 15 * 60)
